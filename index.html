@@ -1,12 +1,18 @@
 <!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Fensterplatz · Tram 19 München</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:740px;background:#f6f3eb;color:#113e41;font:16px/1.5 system-ui;padding:20px}header{display:flex;align-items:center;gap:15px;margin:12px 0 24px}header b{font:bold 40px system-ui;background:#ffbc53;padding:4px 12px;border-radius:12px}h1,h2{font: bold clamp(26px,6vw,42px)/1.1 Georgia;margin:0;letter-spacing:-1px}small,label{font:bold 12px system-ui;letter-spacing:1px;text-transform:uppercase}section{background:#104549;color:white;padding:20px;border-radius:20px}nav,aside{display:flex;align-items:center;gap:8px}label{flex:1;min-width:0}button,select{cursor:pointer;border:none;color:#113e41;background:#fff;border-radius:10px;font:600 15px system-ui;padding:12px}select{width:100%;margin-top:5px}button:hover{background:#ffe3ae}#swap{margin-top:20px;background:none;color:white;font-size:23px;padding:4px}#gps,#next{background:#ffc265}#status,footer{font-size:14px}article{background:white;border:1px solid #deddd5;border-radius:18px;padding:20px;margin:16px 0}article small,a{color:#086769}h2{margin:12px 0;font-size:30px}article p{font-size:18px}aside{flex-wrap:wrap}aside button{background:#e5efeb}button:disabled{opacity:.5}#list{border-left:3px solid #16716d;margin:12px}#list button{display:block;position:relative;text-align:left;width:100%;background:none;padding-left:22px}#list button:before{content:'';position:absolute;left:-9px;top:15px;background:white;border:3px solid #16716d;width:9px;height:9px;border-radius:50%}#list button[aria-current=true]:before{background:#ffbc53}#list button[aria-current=true]{background:#e3ebe5}#list span{display:block;font-weight:400}footer{margin:24px 0}summary{cursor:pointer;font-weight:bold}@media(max-width:540px){nav{display:grid;grid-template-columns:1fr 40px}label{grid-column:1}#swap{grid-area:1/2/3/3}body{padding:12px}section,article{padding:16px}}
-#manual{display:block;margin:12px 0}#status{display:block;margin-top:8px}#continuous{width:18px;height:18px;vertical-align:middle}#controls label{display:block;margin:10px 0;letter-spacing:0;text-transform:none;font-size:15px}#gps,#voice{margin:3px 0}#jump{max-width:100%}</style>
+#manual{display:block;margin:12px 0}#status{display:block;margin-top:8px}#continuous{width:18px;height:18px;vertical-align:middle}#controls label{display:block;margin:10px 0;letter-spacing:0;text-transform:none;font-size:15px}#gps,#voice{margin:3px 0}#jump{max-width:100%}#ask{background:#ffcb77;width:100%;margin-top:10px}dialog{border:none;border-radius:20px;color:inherit;width:min(460px,94vw);padding:20px}dialog::backdrop{background:#09282ed9}dialog button{background:#e5efeb;margin:4px 0}dialog input{width:100%;border:1px solid #61827f;font:16px system-ui;padding:12px;border-radius:10px}dialog p{overflow-wrap:anywhere}#send,#back{background:#ffc265}#hint{font-size:14px}#back{width:100%}</style>
 <header><b>19</b><div><small>München · Tramguide</small><h1>Fensterplatz</h1></div></header>
-<section><nav><label>Von<select id="from"></select></label><button id="swap" aria-label="Richtung wechseln">⇄</button><label>Nach<select id="to"></select></label></nav><p id="route"></p><div id="controls"><strong id="manual">Manuell · ohne GPS</strong><label>Springen zu<select id="jump"></select></label><label><input id="continuous" type="checkbox" checked> Bis zum Ziel durchhören</label></div><button id="voice">▶ Ton starten</button> <button id="gps">◎ GPS + Ton</button> <span id="status" role="status"></span><div id="audio" role="status"></div><audio preload="none"></audio></section>
+<section><nav><label>Von<select id="from"></select></label><button id="swap" aria-label="Richtung wechseln">⇄</button><label>Nach<select id="to"></select></label></nav><p id="route"></p><div id="controls"><strong id="manual">Manuell · ohne GPS</strong><label>Springen zu<select id="jump"></select></label><label><input id="continuous" type="checkbox" checked> Bis zum Ziel durchhören</label></div><button id="voice">▶ Ton starten</button> <button id="gps">◎ GPS + Ton</button> <button id="ask">Guide fragen · Text oder Sprache</button><span id="status" role="status"></span><div id="audio" role="status"></div><audio preload="none"></audio></section>
 <main hidden><article aria-live="polite"></article><aside><button id="prev">← Zurück</button><button id="next">Weiter →</button></aside><details open><summary>Alle Stationen der Tour</summary><div id="list"></div></details></main>
+<dialog aria-labelledby="heading"><h2 id="heading">Guide fragen</h2><strong id="place"></strong>
+<p>Ich nutze die Tourdaten zu Orten, Halten und Fahrtrichtung. Textfragen bleiben hier im Browser.</p>
+<form id="questions"><input id="question" aria-label="Deine Frage" placeholder="Was sehe ich hier?" maxlength="300" required autocomplete="off"><button id="send">Fragen</button> <button type="button" id="mic">🎙 Sprechen</button></form>
+<div id="hint"></div><div id="examples"><button>Was kommt als Nächstes?</button> <button>Wie lange noch bis zum Ziel?</button></div>
+<p id="reply" role="status"></p><button id="read" hidden>Antwort vorlesen</button><span id="notice" role="status"></span><button id="back">Zurück zur Tour</button></dialog>
 <footer>Ohne GPS laufen die Ansagen auf Wunsch direkt hintereinander, nicht im Fahrplantakt. GPS + Ton startet die Ansage und schaltet in der Nähe automatisch weiter. Standort nur im Browser, Seite offen lassen. Blickrichtung in Fahrtrichtung. Zeiten geschätzt, ohne Wartezeit. Keine Live-Daten. <a href="https://www.mvg.de/">Fahrplan prüfen</a> · <a href="https://www.muenchen.de/sehenswuerdigkeiten/tram-19-muenchen-stadtrundfahrt-mit-der-strassenbahn">München.de</a></footer>
 <script type="module">
+import {answer} from './guide.mjs';
 import {stops,plan} from './route.mjs?v=manual1';
 const $=s=>document.querySelector(s), a=$('#from'), b=$('#to'), gps=$('#gps'), status=$('#status'), voice=$('#voice');
 for(const el of [a,b]) stops.forEach((s,i)=>el.add(new Option(s,i)));
@@ -17,7 +23,7 @@ let session=0;
 function manual(n){stop();show(n)}
 jump.onchange=()=>manual(+jump.value);
 player.onended=()=>{
- if(!enabled || watch!==null || !player.ended)return;
+ if(dialog.open || !enabled || watch!==null || !player.ended)return;
  if(continuous.checked && i+1<tour.items.length)return show(i+1);
  mode(false);
  status.textContent=i===tour.items.length-1?'Ziel erreicht.':'Mit Weiter zur nächsten Ansage.';
@@ -52,7 +58,7 @@ function stop(msg=''){
  watch=null;status.textContent=msg;gps.textContent='◎ GPS + Ton';
 }
 function reset(){
- stop();mode(false);tour=plan(+a.value,+b.value);$('#controls').hidden=$('main').hidden=voice.disabled=gps.disabled=!tour;
+ stop();mode(false);tour=plan(+a.value,+b.value);$('#ask').disabled=$('#controls').hidden=$('main').hidden=voice.disabled=gps.disabled=!tour;
  if(!tour){$('#route').textContent='Bitte zwei verschiedene Halte wählen.';return}
  $('#route').innerHTML=`<b>Ca. ${tour.time} Min.</b> · ${tour.items.length} Orte<br>`+tour.legs.join('<br>');
  jump.replaceChildren();tour.items.forEach((p,j)=>jump.add(new Option(`${j+1}. ${stops[p.s]}${p.title===stops[p.s]?'':' · '+p.title}`,j)));
@@ -67,7 +73,7 @@ gps.onclick=()=>{
  const token=++session;continuous.disabled=true;$('#manual').textContent='GPS aktiv · Springen wechselt zu manuell';
  status.textContent='Suche Standort …';gps.textContent='GPS stoppen';
  watch=navigator.geolocation.watchPosition(({coords:c})=>{
- if(token!==session)return;
+ if(token!==session||dialog.open)return;
  if(c.accuracy>120){status.textContent='GPS zu ungenau';return}
  const distances=tour.items.map(p=>Math.hypot((p.lat-c.latitude)*111200,(p.lon-c.longitude)*74300));
  const j=distances.indexOf(Math.min(...distances));
@@ -78,5 +84,54 @@ gps.onclick=()=>{
   mode(false);
   stop('Kein GPS – mit „Ton starten“ manuell fortfahren.');
  },{enableHighAccuracy:true,timeout:30000});
-};reset();
+};
+const dialog=$('dialog'), question=$('#question'), reply=$('#reply'), mic=$('#mic'), read=$('#read'), notice=$('#notice');
+const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+let recognition=null,resume=false;
+mic.hidden=!Recognition;
+$('#hint').textContent=Recognition?'Beim Sprechen kann dein Browser Ton an seinen Spracherkennungsdienst senden.':'Hier fehlt die Spracherkennung. Nutze das Mikrofon deiner Tastatur oder tippe.';
+function cancelInput(){
+ const active=recognition;recognition=null;active?.abort();mic.textContent='🎙 Sprechen';
+ window.speechSynthesis?.cancel();notice.textContent='';
+}
+$('#ask').onclick=()=>{
+ resume=enabled&&!player.paused&&!player.ended;
+ revision++;player.pause();
+ $('#place').textContent=stops[tour.items[i].s];
+ question.value=reply.textContent='';read.hidden=true;
+ dialog.showModal();
+};
+function leave(){
+ cancelInput();dialog.close();
+ if(resume&&enabled){
+  const rev=++revision;
+  player.play().catch(()=>{if(rev===revision)mode(false)});
+ }
+}
+$('#back').onclick=leave;
+dialog.oncancel=e=>{e.preventDefault();leave()};
+function ask(){
+ cancelInput();
+ reply.textContent=answer(question.value,tour,i);
+ read.hidden=!window.speechSynthesis;
+}
+$('#questions').onsubmit=e=>{e.preventDefault();ask()};
+for(const el of $('#examples').children)el.onclick=()=>{question.value=el.textContent;ask()};
+read.onclick=()=>{
+ cancelInput();const u=new SpeechSynthesisUtterance(reply.textContent);u.lang='de-DE';
+ u.onerror=e=>{if(dialog.open&&!['interrupted','canceled'].includes(e.error))notice.textContent='Keine Stimme verfügbar.'};
+ speechSynthesis.speak(u);
+};
+mic.onclick=()=>{
+ if(recognition)return cancelInput();
+ cancelInput();reply.textContent='';read.hidden=true;
+ try{
+  const rec=recognition=new Recognition();rec.lang='de-DE';rec.continuous=false;
+  rec.onresult=e=>{if(recognition!==rec)return;question.value=e.results[0][0].transcript.slice(0,question.maxLength);ask()};
+  rec.onerror=()=>{if(recognition===rec){cancelInput();notice.textContent='Sprache nicht erkannt. Bitte tippen oder Mikrofonfreigabe prüfen.'}};
+  rec.onend=()=>{if(recognition===rec){recognition=null;mic.textContent='🎙 Sprechen'}};
+  mic.textContent='■ Aufnahme stoppen';rec.start();
+ }catch{cancelInput();notice.textContent='Mikrofon nicht verfügbar. Bitte tippen.'}
+};
+reset();
 </script></html>
