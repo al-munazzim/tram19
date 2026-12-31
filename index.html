@@ -6,10 +6,11 @@
 <section><nav><label>Von<select id="from"></select></label><button id="swap" aria-label="Richtung wechseln">⇄</button><label>Nach<select id="to"></select></label></nav><p id="route"></p><div id="controls"><strong id="manual">Manuell · ohne GPS</strong><label>Springen zu<select id="jump"></select></label><label><input id="continuous" type="checkbox" checked> Bis zum Ziel durchhören</label></div><button id="voice">▶ Ton starten</button> <button id="gps">◎ GPS + Ton</button> <button id="ask">Guide fragen · Text oder Sprache</button><span id="status" role="status"></span><div id="audio" role="status"></div><audio preload="none"></audio></section>
 <main hidden><article aria-live="polite"></article><aside><button id="prev">← Zurück</button><button id="next">Weiter →</button></aside><details open><summary>Alle Stationen der Tour</summary><div id="list"></div></details></main>
 <dialog aria-labelledby="heading"><h2 id="heading">Guide fragen</h2><strong id="place"></strong>
-<p>Ich nutze die Tourdaten zu Orten, Halten und Fahrtrichtung. Textfragen bleiben hier im Browser.</p>
+<div id="result" hidden tabindex="-1" style="background:#e5efeb;padding:12px;border-radius:12px;margin:10px 0"><strong>Antwort</strong><p id="reply" role="status" style="margin:6px 0"></p><button id="read" hidden>Antwort vorlesen</button></div>
+<span id="notice" role="status"></span>
 <form id="questions"><input id="question" aria-label="Deine Frage" placeholder="Was sehe ich hier?" maxlength="300" required autocomplete="off"><button id="send">Fragen</button> <button type="button" id="mic">🎙 Sprechen</button></form>
 <div id="hint"></div><div id="examples"><button>Was kommt als Nächstes?</button> <button>Wie lange noch bis zum Ziel?</button></div>
-<p id="reply" role="status"></p><button id="read" hidden>Antwort vorlesen</button><span id="notice" role="status"></span><button id="back">Zurück zur Tour</button></dialog>
+<button id="back">Zurück zur Tour</button><p>Ich nutze die Tourdaten zu Orten, Halten und Fahrtrichtung. Textfragen bleiben hier im Browser.</p></dialog>
 <footer>Ohne GPS laufen die Ansagen auf Wunsch direkt hintereinander, nicht im Fahrplantakt. GPS + Ton startet die Ansage und schaltet in der Nähe automatisch weiter. Standort nur im Browser, Seite offen lassen. Blickrichtung in Fahrtrichtung. Zeiten geschätzt, ohne Wartezeit. Keine Live-Daten. <a href="https://www.mvg.de/">Fahrplan prüfen</a> · <a href="https://www.muenchen.de/sehenswuerdigkeiten/tram-19-muenchen-stadtrundfahrt-mit-der-strassenbahn">München.de</a></footer>
 <script type="module">
 import {answer} from './guide.mjs';
@@ -98,8 +99,8 @@ $('#ask').onclick=()=>{
  resume=enabled&&!player.paused&&!player.ended;
  revision++;player.pause();
  $('#place').textContent=stops[tour.items[i].s];
- question.value=reply.textContent='';read.hidden=true;
- dialog.showModal();
+ question.value=reply.textContent='';read.hidden=$('#result').hidden=true;
+ dialog.showModal();dialog.scrollTop=0;
 };
 function leave(){
  cancelInput();dialog.close();
@@ -110,10 +111,18 @@ function leave(){
 }
 $('#back').onclick=leave;
 dialog.oncancel=e=>{e.preventDefault();leave()};
-function ask(){
+function ask(spoken=false){
+ question.blur();
+ const result=$('#result');
+ try{reply.textContent=answer(question.value,tour,i)}
+ catch(error){console.error(error);reply.textContent='Die Antwort konnte nicht geladen werden. Bitte lade die Tour neu.'}
+ result.hidden=false;
+ result.focus({preventScroll:true});
+ dialog.scrollTop=0;
+ result.scrollIntoView({block:'nearest'});
  cancelInput();
- reply.textContent=answer(question.value,tour,i);
  read.hidden=!window.speechSynthesis;
+ if(spoken&&!read.hidden)read.click();
 }
 $('#questions').onsubmit=e=>{e.preventDefault();ask()};
 for(const el of $('#examples').children)el.onclick=()=>{question.value=el.textContent;ask()};
@@ -124,10 +133,10 @@ read.onclick=()=>{
 };
 mic.onclick=()=>{
  if(recognition)return cancelInput();
- cancelInput();reply.textContent='';read.hidden=true;
+ cancelInput();reply.textContent='';read.hidden=$('#result').hidden=true;
  try{
   const rec=recognition=new Recognition();rec.lang='de-DE';rec.continuous=false;
-  rec.onresult=e=>{if(recognition!==rec)return;question.value=e.results[0][0].transcript.slice(0,question.maxLength);ask()};
+  rec.onresult=e=>{if(recognition!==rec)return;question.value=e.results[0][0].transcript.slice(0,question.maxLength);recognition=null;ask(true)};
   rec.onerror=()=>{if(recognition===rec){cancelInput();notice.textContent='Sprache nicht erkannt. Bitte tippen oder Mikrofonfreigabe prüfen.'}};
   rec.onend=()=>{if(recognition===rec){recognition=null;mic.textContent='🎙 Sprechen'}};
   mic.textContent='■ Aufnahme stoppen';rec.start();
