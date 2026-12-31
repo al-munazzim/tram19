@@ -1,0 +1,52 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Fensterplatz · Tram 19 München</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:740px;background:#f6f3eb;color:#113e41;font:16px/1.5 system-ui;padding:20px}header{display:flex;align-items:center;gap:15px;margin:12px 0 24px}header b{font:bold 40px system-ui;background:#ffbc53;padding:4px 12px;border-radius:12px}h1,h2{font: bold clamp(26px,6vw,42px)/1.1 Georgia;margin:0;letter-spacing:-1px}small,label{font:bold 12px system-ui;letter-spacing:1px;text-transform:uppercase}section{background:#104549;color:white;padding:20px;border-radius:20px}nav,aside{display:flex;align-items:center;gap:8px}label{flex:1;min-width:0}button,select{cursor:pointer;border:none;color:#113e41;background:#fff;border-radius:10px;font:600 15px system-ui;padding:12px}select{width:100%;margin-top:5px}button:hover{background:#ffe3ae}#swap{margin-top:20px;background:none;color:white;font-size:23px;padding:4px}#gps,#next{background:#ffc265}#status,footer{font-size:14px}article{background:white;border:1px solid #deddd5;border-radius:18px;padding:20px;margin:16px 0}article small,a{color:#086769}h2{margin:12px 0;font-size:30px}article p{font-size:18px}aside{flex-wrap:wrap}aside button{background:#e5efeb}button:disabled{opacity:.5}#list{border-left:3px solid #16716d;margin:12px}#list button{display:block;position:relative;text-align:left;width:100%;background:none;padding-left:22px}#list button:before{content:'';position:absolute;left:-9px;top:15px;background:white;border:3px solid #16716d;width:9px;height:9px;border-radius:50%}#list button[aria-current=true]:before{background:#ffbc53}#list button[aria-current=true]{background:#e3ebe5}#list span{display:block;font-weight:400}footer{margin:24px 0}summary{cursor:pointer;font-weight:bold}@media(max-width:540px){nav{display:grid;grid-template-columns:1fr 40px}label{grid-column:1}#swap{grid-area:1/2/3/3}body{padding:12px}section,article{padding:16px}}
+</style>
+<header><b>19</b><div><small>München · Tramguide</small><h1>Fensterplatz</h1></div></header>
+<section><nav><label>Von<select id="from"></select></label><button id="swap" aria-label="Richtung wechseln">⇄</button><label>Nach<select id="to"></select></label></nav><p id="route"></p><button id="gps">◎ GPS starten</button> <span id="status" role="status">oder manuell blättern</span></section>
+<main hidden><article aria-live="polite"></article><aside><button id="prev">← Zurück</button><button id="next">Weiter →</button><button id="voice">▶ Vorlesen</button></aside><p id="audio" role="status"></p><details open><summary>Alle Stationen der Tour</summary><div id="list"></div></details></main>
+<footer>GPS schaltet in der Nähe automatisch weiter. Standort nur im Browser, Seite offen lassen. Blickrichtung in Fahrtrichtung. Zeiten geschätzt, ohne Wartezeit. Keine Live-Daten. <a href="https://www.mvg.de/">Fahrplan prüfen</a> · <a href="https://www.muenchen.de/sehenswuerdigkeiten/tram-19-muenchen-stadtrundfahrt-mit-der-strassenbahn">München.de</a></footer>
+<script type="module">
+import {stops,plan} from './route.mjs';
+const $=s=>document.querySelector(s), a=$('#from'), b=$('#to'), gps=$('#gps'), status=$('#status'), voice=$('#voice');
+for(const el of [a,b]) stops.forEach((s,i)=>el.add(new Option(s,i)));
+b.value=8;
+let tour,i,watch=null,reading=null;
+function silence(){reading=null;window.speechSynthesis?.cancel();voice.textContent='▶ Vorlesen';$('#audio').textContent=''}
+function show(n){
+ silence();i=n;
+ const {items}=tour, p=items[i];
+ $('article').innerHTML=`<small>${i+1} / ${items.length} · ${stops[p.s]} · ${p.view}</small><h2>${p.title}</h2><strong>${p.hook}</strong><p>${p.text}</p><a target="_blank" rel="noopener" href="https://de.wikipedia.org/wiki/Spezial:Suche?search=${encodeURIComponent(p.wiki)}">Wikipedia ↗</a>`;
+ $('#prev').disabled=!i;$('#next').disabled=i===items.length-1;
+ [...$('#list').children].forEach((el,j)=>el.setAttribute('aria-current',j===i));
+}
+function stop(msg='oder manuell blättern'){
+ if(watch!==null)navigator.geolocation.clearWatch(watch);
+ watch=null;status.textContent=msg;gps.textContent='◎ GPS starten';
+}
+function reset(){
+ stop();silence();tour=plan(+a.value,+b.value);$('main').hidden=gps.disabled=!tour;
+ if(!tour){$('#route').textContent='Bitte zwei verschiedene Halte wählen.';return}
+ $('#route').innerHTML=`<b>Ca. ${tour.time} Min.</b> · ${tour.items.length} Orte<br>`+(a.value==='9'||b.value==='9'?'Die 19 hält nicht am Ostbahnhof. ':'')+tour.legs.join('<br>Am Max-Weber-Platz zu Fuß zwischen Tram und U-Bahn wechseln (ca. 4 Min.).<br>');
+ $('#list').replaceChildren();tour.items.forEach((p,j)=>{const el=document.createElement('button');el.innerHTML=`${p.title}<span>${stops[p.s]} · ${p.view}</span>`;el.onclick=()=>{show(j);$('article').scrollIntoView()};$('#list').append(el)});show(0);
+}
+a.onchange=b.onchange=reset;$('#swap').onclick=()=>{[a.value,b.value]=[b.value,a.value];reset()};
+$('#prev').onclick=()=>show(i-1);$('#next').onclick=()=>show(i+1);
+voice.hidden=!window.speechSynthesis;
+voice.onclick=()=>{
+ if(reading)return silence();
+ const p=tour.items[i], u=reading=new SpeechSynthesisUtterance(`${p.title}. ${p.view}. ${p.text}`);u.lang='de-DE';voice.textContent='■ Stopp';
+ u.onend=()=>{if(reading===u)silence()};u.onerror=()=>{if(reading===u){silence();$('#audio').textContent='Keine Sprachausgabe verfügbar.'}};speechSynthesis.speak(u);
+};
+gps.onclick=()=>{
+ if(watch!==null)return stop();if(!navigator.geolocation)return stop('GPS nicht verfügbar');
+ status.textContent='Suche Standort …';gps.textContent='GPS stoppen';
+ watch=navigator.geolocation.watchPosition(({coords:c})=>{
+ if(c.accuracy>120){status.textContent='GPS zu ungenau';return}
+ const distances=tour.items.map(p=>Math.hypot((p.lat-c.latitude)*111200,(p.lon-c.longitude)*74300));
+ const j=distances.indexOf(Math.min(...distances));
+ status.textContent='Nächster Punkt: '+Math.round(distances[j])+' m';
+ if(distances[j]<tour.items[j].radius&&j!==i)show(j);
+ },()=>stop('Kein GPS – bitte manuell blättern'),{enableHighAccuracy:true,timeout:30000});
+};reset();
+</script></html>
