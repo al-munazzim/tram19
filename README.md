@@ -1,7 +1,5 @@
 # Fensterplatz · München
 
-Statischer Stadtführer für den Innenstadtabschnitt der Tram 19 mit U5-Anschluss zum Ostbahnhof. Kein Live-Routing. GPS-Punkte und Fahrzeiten sind Näherungen. Daten und Blickrichtung in `route.mjs`; keine Standortübertragung durch die App. Vorlesen nutzt die Sprachausgabe des Gerätes.
+Statischer Stadtführer für die Tram 19 zwischen St.-Veit-Straße und Hauptbahnhof (ausgewählte Stationen, Stand 31.12.2026 laut MVG-Abfahrten). Kein Live-Routing. GPS und Zeiten sind Näherungen. MP3s mit edge-tts erzeugt; nach Textänderungen mit `python render.py` neu erzeugen (edge-tts und ffmpeg erforderlich). Standort bleibt im Browser.
 
-Lokal: `python3 -m http.server 8000`, dann http://localhost:8000. Tests: `node test.mjs`.
-
-[Streckenübersicht MVV](https://mvv-muenchen.de/fileadmin/mediapool/downloads/fahrplanmedien/2026/22-19-s26-2-MFP_M.pdf) · [Stadttour](https://www.muenchen.de/sehenswuerdigkeiten/tram-19-muenchen-stadtrundfahrt-mit-der-strassenbahn)
+Lokal: `python3 -m http.server 8000`. Tests: `node test.mjs`. [MVG](https://www.mvg.de/)

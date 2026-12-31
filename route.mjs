@@ -1,5 +1,5 @@
-export const stops=['Hauptbahnhof','Karlsplatz (Stachus)','Lenbachplatz','Marienplatz (Theatinerstr.)','Nationaltheater','Kammerspiele','Maxmonument','Maximilianeum','Max-Weber-Platz','Ostbahnhof'];
-const minutes=[0,2,4,6,8,10,12,14,16,22];
+export const stops=['Hauptbahnhof','Karlsplatz (Stachus)','Lenbachplatz','Marienplatz (Theatinerstr.)','Nationaltheater','Kammerspiele','Maxmonument','Maximilianeum','Max-Weber-Platz','Ostbahnhof','Haidenauplatz','Baumkirchner Straße','Kreillerstraße','St.-Veit-Straße'];
+const minutes=[0,2,4,6,8,10,12,14,16,21,23,29,32,33];
 // Trigger points on the route, not building entrances. Eastbound view.
 const places=[
 [0,48.1402,11.5615,'Ausstieg','Alter Botanischer Garten','Ein Garten auf Wanderschaft','Geh vom Bahnhof über die Elisenstraße nach Norden zum Neptunbrunnen. Hier lag Münchens erster botanischer Garten. 1914 zogen die wissenschaftlichen Sammlungen nach Nymphenburg um.','Alter Botanischer Garten (München)'],
@@ -12,14 +12,16 @@ const places=[
 [7,48.1365,11.592,'beidseitig','Maximiliansbrücke','Die Isar in zwei Etappen','Schau beim Überqueren der Isar auf die Bäume zwischen den Flussarmen. Die Brücke nutzt die Nordspitze der Praterinsel als Zwischenstation. Am östlichen Hochufer steht das Maximilianeum.','Maximiliansbrücke'],
 [7,48.136,11.5947,'Ausstieg','Maximilianeum','Parlament und Studenten-WG','Von der Haltestelle lohnt sich der Blick auf die lange Bogenfront Richtung Isar. Seit 1949 tagt hier der Bayerische Landtag. Zugleich wohnen im Haus Studierende der Stiftung Maximilianeum.','Maximilianeum'],
 [8,48.1357,11.5986,'Ausstieg','Alte Pfarrkirche St. Johann Baptist','Die kleinere der beiden Kirchen','Geh zur Kirchenstraße in Haidhausen. Im alten Friedhof steht die kleine Vorgängerin der großen neugotischen Kirche am Johannisplatz. Die beiden tragen denselben Namen.','Alte Pfarrkirche St. Johann Baptist (Haidhausen)'],
-[9,48.1274,11.604,'Ausstieg','Orleansplatz','Ein Stück Frankreich in Haidhausen','Nimm den Ausgang Orleansplatz. Von hier führen Straßen sternförmig ins Franzosenviertel. Die Namen erinnern an Orte des Deutsch-Französischen Kriegs von 1870/71.','Haidhausen']
+[9,48.1274,11.604,'Ausstieg','Orleansplatz','Ein Stück Frankreich in Haidhausen','Nimm den Ausgang Orleansplatz. Von hier führen Straßen sternförmig ins Franzosenviertel. Die Namen erinnern an Orte des Deutsch-Französischen Kriegs von 1870/71.','Haidhausen'],
+[10,48.13209,11.60963,'Ausstieg','Haidenauplatz','Wo früher die Züge hielten','Hier am Rand von Haidhausen liegt die Bahnstrecke nach Osten. Bevor der Ostbahnhof seinen heutigen Namen bekam, hieß er Bahnhof Haidhausen.','Bahnhof München Ost'],
+[11,48.12838,11.63025,'Ausstieg','St. Michael','Ein Festsaal im alten Dorf','Südlich der Haltestelle steht die Kirche Sankt Michael in Berg am Laim. Hinter ihrer Fassade verbirgt sich ein prächtiger Rokokoraum. Johann Michael Fischer entwarf die Kirche für den Kölner Kurfürsten.','St. Michael (Berg am Laim)'],
+[12,48.12588,11.64614,'Ausstieg','Kreillerstraße','Zwei Stockwerke Nahverkehr','Unter den Schienen der Tram fährt hier die U zwei. Ihre Verlängerung zur Messestadt wurde 1999 eröffnet. Auf dem früheren Flughafengelände in Riem entstand ein neuer Stadtteil.','U-Bahnhof Kreillerstraße'],
+[13,48.12211,11.64223,'Haltestelle','St.-Veit-Straße','Willkommen in Berg am Laim','Willkommen bei Fensterplatz! Ihr seid an der Sankt-Veit-Straße, im Münchner Osten. Der Name Berg am Laim verrät, was hier unter den Füßen liegt: Lehm. Daraus formten die Ziegeleien früher die Bausteine für das wachsende München.','Berg am Laim']
 ];
 export function plan(a,b){
  if(a===b)return null;
- const east=a<b, start=Math.min(a,8), end=Math.min(b,8), legs=[];
- if(a===9)legs.push('U5 Richtung Laimer Platz bis Max-Weber-Platz');
- if(start!==end)legs.push(`Tram 19 Richtung ${east?'Berg am Laim':'Pasing'} bis ${stops[end]}`);
- if(b===9)legs.push('U5 Richtung Neuperlach Süd bis Ostbahnhof');
- const items=places.filter(([s])=>s>=Math.min(a,b)&&s<=Math.max(a,b)).map(([s,lat,lon,side,title,hook,text,wiki])=>({s,lat,lon,title,hook,text,wiki,radius:140,view:east?side:({links:'rechts',rechts:'links'}[side]||side)}));
+ const east=a<b;
+ const legs=[`Tram 19 Richtung ${east?'St.-Veit-Straße':'Pasing Bf.'} bis ${stops[b]}`];
+ const items=places.filter(([s])=>s>=Math.min(a,b)&&s<=Math.max(a,b)).map(([s,lat,lon,side,title,hook,text,wiki])=>({s,lat,lon,title,hook,text,wiki,audio:`audio/${Math.round(lon*100000)}.mp3`,radius:140,view:east?side:({links:'rechts',rechts:'links'}[side]||side)}));
  return {items:east?items:items.reverse(),legs,time:Math.abs(minutes[b]-minutes[a])};
 }
