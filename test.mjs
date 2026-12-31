@@ -13,3 +13,6 @@ assert.match(plan(sv,1).legs[0],/19.*Pasing/);
 assert.match(plan(1,sv).legs[0],/19.*St.-Veit/);
 assert.equal(plan(sv,0).items[0].s,sv);
 for(const p of plan(sv,0).items)assert.ok(statSync(p.audio).size>5000);
+const sequence=plan(sv,0).items.map(p=>stops[p.s]);
+assert.deepEqual([...new Set(sequence)],['St.-Veit-Straße','Kreillerstraße','Mutschellestraße','Baumkirchner Straße','Schlüsselbergstraße','Ampfingstraße','Haidenauplatz','Ostbahnhof','Wörthstraße','Max-Weber-Platz','Maximilianeum','Maxmonument','Kammerspiele','Nationaltheater','Marienplatz (Theatinerstr.)','Lenbachplatz','Karlsplatz (Stachus)','Hauptbahnhof']);
+assert.deepEqual(plan(0,sv).items.map(p=>stops[p.s]),sequence.reverse());

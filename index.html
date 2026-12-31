@@ -1,18 +1,28 @@
 <!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Fensterplatz · Tram 19 München</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:740px;background:#f6f3eb;color:#113e41;font:16px/1.5 system-ui;padding:20px}header{display:flex;align-items:center;gap:15px;margin:12px 0 24px}header b{font:bold 40px system-ui;background:#ffbc53;padding:4px 12px;border-radius:12px}h1,h2{font: bold clamp(26px,6vw,42px)/1.1 Georgia;margin:0;letter-spacing:-1px}small,label{font:bold 12px system-ui;letter-spacing:1px;text-transform:uppercase}section{background:#104549;color:white;padding:20px;border-radius:20px}nav,aside{display:flex;align-items:center;gap:8px}label{flex:1;min-width:0}button,select{cursor:pointer;border:none;color:#113e41;background:#fff;border-radius:10px;font:600 15px system-ui;padding:12px}select{width:100%;margin-top:5px}button:hover{background:#ffe3ae}#swap{margin-top:20px;background:none;color:white;font-size:23px;padding:4px}#gps,#next{background:#ffc265}#status,footer{font-size:14px}article{background:white;border:1px solid #deddd5;border-radius:18px;padding:20px;margin:16px 0}article small,a{color:#086769}h2{margin:12px 0;font-size:30px}article p{font-size:18px}aside{flex-wrap:wrap}aside button{background:#e5efeb}button:disabled{opacity:.5}#list{border-left:3px solid #16716d;margin:12px}#list button{display:block;position:relative;text-align:left;width:100%;background:none;padding-left:22px}#list button:before{content:'';position:absolute;left:-9px;top:15px;background:white;border:3px solid #16716d;width:9px;height:9px;border-radius:50%}#list button[aria-current=true]:before{background:#ffbc53}#list button[aria-current=true]{background:#e3ebe5}#list span{display:block;font-weight:400}footer{margin:24px 0}summary{cursor:pointer;font-weight:bold}@media(max-width:540px){nav{display:grid;grid-template-columns:1fr 40px}label{grid-column:1}#swap{grid-area:1/2/3/3}body{padding:12px}section,article{padding:16px}}
-</style>
+#manual{display:block;margin:12px 0}#status{display:block;margin-top:8px}#continuous{width:18px;height:18px;vertical-align:middle}#controls label{display:block;margin:10px 0;letter-spacing:0;text-transform:none;font-size:15px}#gps,#voice{margin:3px 0}#jump{max-width:100%}</style>
 <header><b>19</b><div><small>München · Tramguide</small><h1>Fensterplatz</h1></div></header>
-<section><nav><label>Von<select id="from"></select></label><button id="swap" aria-label="Richtung wechseln">⇄</button><label>Nach<select id="to"></select></label></nav><p id="route"></p><button id="voice">▶ Ton starten</button> <button id="gps">◎ GPS + Ton</button> <span id="status" role="status">oder manuell blättern</span><div id="audio" role="status"></div><audio preload="none"></audio></section>
+<section><nav><label>Von<select id="from"></select></label><button id="swap" aria-label="Richtung wechseln">⇄</button><label>Nach<select id="to"></select></label></nav><p id="route"></p><div id="controls"><strong id="manual">Manuell · ohne GPS</strong><label>Springen zu<select id="jump"></select></label><label><input id="continuous" type="checkbox" checked> Bis zum Ziel durchhören</label></div><button id="voice">▶ Ton starten</button> <button id="gps">◎ GPS + Ton</button> <span id="status" role="status"></span><div id="audio" role="status"></div><audio preload="none"></audio></section>
 <main hidden><article aria-live="polite"></article><aside><button id="prev">← Zurück</button><button id="next">Weiter →</button></aside><details open><summary>Alle Stationen der Tour</summary><div id="list"></div></details></main>
-<footer>GPS + Ton startet die Ansage und schaltet in der Nähe automatisch weiter. Standort nur im Browser, Seite offen lassen. Blickrichtung in Fahrtrichtung. Zeiten geschätzt, ohne Wartezeit. Keine Live-Daten. <a href="https://www.mvg.de/">Fahrplan prüfen</a> · <a href="https://www.muenchen.de/sehenswuerdigkeiten/tram-19-muenchen-stadtrundfahrt-mit-der-strassenbahn">München.de</a></footer>
+<footer>Ohne GPS laufen die Ansagen auf Wunsch direkt hintereinander, nicht im Fahrplantakt. GPS + Ton startet die Ansage und schaltet in der Nähe automatisch weiter. Standort nur im Browser, Seite offen lassen. Blickrichtung in Fahrtrichtung. Zeiten geschätzt, ohne Wartezeit. Keine Live-Daten. <a href="https://www.mvg.de/">Fahrplan prüfen</a> · <a href="https://www.muenchen.de/sehenswuerdigkeiten/tram-19-muenchen-stadtrundfahrt-mit-der-strassenbahn">München.de</a></footer>
 <script type="module">
-import {stops,plan} from './route.mjs?v=sv2';
+import {stops,plan} from './route.mjs?v=manual1';
 const $=s=>document.querySelector(s), a=$('#from'), b=$('#to'), gps=$('#gps'), status=$('#status'), voice=$('#voice');
 for(const el of [a,b]) stops.forEach((s,i)=>el.add(new Option(s,i)));
-a.value=13;b.value=0;
+a.value=stops.length-1;b.value=0;
 let tour,i,watch=null,enabled=false,revision=0;
-const player=$('audio');
+const player=$('audio'),jump=$('#jump'),continuous=$('#continuous');
+let session=0;
+function manual(n){stop();show(n)}
+jump.onchange=()=>manual(+jump.value);
+player.onended=()=>{
+ if(!enabled || watch!==null || !player.ended)return;
+ if(continuous.checked && i+1<tour.items.length)return show(i+1);
+ mode(false);
+ status.textContent=i===tour.items.length-1?'Ziel erreicht.':'Mit Weiter zur nächsten Ansage.';
+};
+
 function mode(on){
  enabled=on;voice.textContent=on?'■ Ton aus':'▶ Ton starten';
  $('#audio').textContent=on?'Ton aktiv · Neue Orte werden automatisch vorgelesen.':'';
@@ -29,35 +39,44 @@ function play(){
 }
 voice.onclick=()=>mode(!enabled);
 function show(n){
- i=n;
+ i=n;jump.value=n;
  const {items}=tour, p=items[i];
  $('article').innerHTML=`<small>${i+1} / ${items.length} · ${stops[p.s]} · ${p.view}</small><h2>${p.title}</h2><strong>${p.hook}</strong><p>${p.text}</p><a target="_blank" rel="noopener" href="https://de.wikipedia.org/wiki/Spezial:Suche?search=${encodeURIComponent(p.wiki)}">Wikipedia ↗</a> · <a href="${p.audio}" target="_blank">MP3 öffnen</a>`;
  $('#prev').disabled=!i;$('#next').disabled=i===items.length-1;
  [...$('#list').children].forEach((el,j)=>el.setAttribute('aria-current',j===i));
  if(enabled)play();
 }
-function stop(msg='oder manuell blättern'){
+function stop(msg=''){
+ session++;$('#manual').textContent='Manuell · ohne GPS';continuous.disabled=false;
  if(watch!==null)navigator.geolocation.clearWatch(watch);
  watch=null;status.textContent=msg;gps.textContent='◎ GPS + Ton';
 }
 function reset(){
- stop();mode(false);tour=plan(+a.value,+b.value);$('main').hidden=voice.disabled=gps.disabled=!tour;
+ stop();mode(false);tour=plan(+a.value,+b.value);$('#controls').hidden=$('main').hidden=voice.disabled=gps.disabled=!tour;
  if(!tour){$('#route').textContent='Bitte zwei verschiedene Halte wählen.';return}
  $('#route').innerHTML=`<b>Ca. ${tour.time} Min.</b> · ${tour.items.length} Orte<br>`+tour.legs.join('<br>');
- $('#list').replaceChildren();tour.items.forEach((p,j)=>{const el=document.createElement('button');el.innerHTML=`${p.title}<span>${stops[p.s]} · ${p.view}</span>`;el.onclick=()=>{show(j);$('article').scrollIntoView()};$('#list').append(el)});show(0);
+ jump.replaceChildren();tour.items.forEach((p,j)=>jump.add(new Option(`${j+1}. ${stops[p.s]}${p.title===stops[p.s]?'':' · '+p.title}`,j)));
+ $('#list').replaceChildren();tour.items.forEach((p,j)=>{const el=document.createElement('button');el.innerHTML=`${p.title}<span>${stops[p.s]} · ${p.view}</span>`;el.onclick=()=>{manual(j);$('article').scrollIntoView()};$('#list').append(el)});show(0);
 }
 a.onchange=b.onchange=reset;$('#swap').onclick=()=>{[a.value,b.value]=[b.value,a.value];reset()};
-$('#prev').onclick=()=>show(i-1);$('#next').onclick=()=>show(i+1);
+$('#prev').onclick=()=>manual(i-1);$('#next').onclick=()=>manual(i+1);
 gps.onclick=()=>{
- if(watch!==null)return stop();if(!navigator.geolocation)return stop('GPS nicht verfügbar');
+ if(watch!==null){mode(false);return stop()}
+ if(!navigator.geolocation){mode(false);return stop('GPS nicht verfügbar – mit Ton starten manuell fortfahren.')}
  if(!enabled)mode(true);
+ const token=++session;continuous.disabled=true;$('#manual').textContent='GPS aktiv · Springen wechselt zu manuell';
  status.textContent='Suche Standort …';gps.textContent='GPS stoppen';
  watch=navigator.geolocation.watchPosition(({coords:c})=>{
+ if(token!==session)return;
  if(c.accuracy>120){status.textContent='GPS zu ungenau';return}
  const distances=tour.items.map(p=>Math.hypot((p.lat-c.latitude)*111200,(p.lon-c.longitude)*74300));
  const j=distances.indexOf(Math.min(...distances));
  status.textContent='Nächster Punkt: '+Math.round(distances[j])+' m';
  if(distances[j]<tour.items[j].radius&&j>i)show(j);
- },()=>stop('Kein GPS – bitte manuell blättern'),{enableHighAccuracy:true,timeout:30000});
+ },()=>{
+  if(token!==session)return;
+  mode(false);
+  stop('Kein GPS – mit „Ton starten“ manuell fortfahren.');
+ },{enableHighAccuracy:true,timeout:30000});
 };reset();
 </script></html>
